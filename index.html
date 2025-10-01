@@ -1,0 +1,1871 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Micologia Visual: Guia Interativo de Micoses</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --teal-50: #f0fdfa;
+            --teal-100: #ccfbf1;
+            --teal-200: #99f6e4;
+            --teal-300: #5eead4;
+            --teal-400: #2dd4bf;
+            --teal-500: #14b8a6;
+            --teal-600: #0d9488;
+            --teal-700: #0f766e;
+            --teal-800: #115e59;
+            --teal-900: #134e4a;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f0fdfa 0%, #f8fafc 100%);
+        }
+        
+        .nav-link {
+            transition: all 0.3s ease;
+            border-bottom: 2px solid transparent;
+            position: relative;
+        }
+        
+        .nav-link.active {
+            border-bottom-color: var(--teal-600);
+            color: var(--teal-700);
+        }
+        
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 2px;
+            bottom: -2px;
+            left: 0;
+            background-color: var(--teal-600);
+            transition: width 0.3s ease;
+        }
+        
+        .nav-link:hover::after {
+            width: 100%;
+        }
+        
+        .content-section {
+            display: none;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+        
+        .content-section.active {
+            display: block;
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        .tab-button {
+            transition: all 0.3s ease;
+        }
+        
+        .tab-button.active {
+            background-color: var(--teal-600);
+            color: white;
+        }
+        
+        .flash-card {
+            perspective: 1000px;
+            cursor: pointer;
+        }
+        
+        .flash-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        
+        .flash-card.flipped .flash-card-inner {
+            transform: rotateY(180deg);
+        }
+        
+        .flash-card-front, .flash-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            border-radius: 0.75rem;
+            flex-direction: column;
+        }
+        
+        .flash-card-back {
+            transform: rotateY(180deg);
+        }
+        
+        .skin-layer {
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .skin-layer:hover::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255,255,255,0.2);
+            z-index: 1;
+        }
+        
+        .progress-ring {
+            transform: rotate(-90deg);
+        }
+        
+        .progress-ring-circle {
+            transition: stroke-dashoffset 0.35s;
+            transform: rotate(90deg);
+            transform-origin: 50% 50%;
+        }
+        
+        .body-map-area {
+            cursor: pointer;
+            transition: all 0.3s ease;
+            opacity: 0.7;
+        }
+        
+        .body-map-area:hover, .body-map-area.active {
+            opacity: 1;
+            fill: var(--teal-400);
+        }
+        
+        .microscopic-illustration {
+            transition: transform 0.3s ease;
+        }
+        
+        .microscopic-illustration:hover {
+            transform: scale(1.05);
+        }
+        
+        .disease-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .disease-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        
+        .pulse-animation {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 0.7; }
+            50% { opacity: 1; }
+            100% { opacity: 0.7; }
+        }
+        
+        .slide-in {
+            animation: slideIn 0.5s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateX(-20px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.7s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .rotate-in {
+            animation: rotateIn 0.8s ease-out;
+        }
+        
+        @keyframes rotateIn {
+            from { transform: rotate(-10deg) scale(0.9); opacity: 0; }
+            to { transform: rotate(0) scale(1); opacity: 1; }
+        }
+        
+        .stagger-item {
+            opacity: 0;
+        }
+    </style>
+</head>
+<body class="text-gray-800 min-h-screen">
+
+    <!-- Header -->
+    <header class="bg-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center py-4">
+                <div class="flex items-center">
+                    <div class="w-10 h-10 rounded-full bg-teal-600 flex items-center justify-center mr-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                        </svg>
+                    </div>
+                    <h1 class="text-2xl font-bold text-teal-700">Micologia Visual</h1>
+                </div>
+                <nav class="hidden md:flex space-x-8">
+                    <a href="#introducao" class="nav-link text-gray-600 hover:text-teal-600 font-medium pb-1">Introdução</a>
+                    <a href="#superficiais" class="nav-link text-gray-600 hover:text-teal-600 font-medium pb-1">Micoses Superficiais</a>
+                    <a href="#profundas" class="nav-link text-gray-600 hover:text-teal-600 font-medium pb-1">Micoses Profundas</a>
+                    <a href="#comparativo" class="nav-link text-gray-600 hover:text-teal-600 font-medium pb-1">Comparativo</a>
+                    <a href="#cards" class="nav-link text-gray-600 hover:text-teal-600 font-medium pb-1">Cartões de Estudo</a>
+                </nav>
+                <div class="md:hidden">
+                    <button id="mobile-menu-button" class="text-gray-600 hover:text-teal-600">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="md:hidden hidden bg-white border-t border-gray-200 py-2">
+            <div class="px-4 space-y-2">
+                <a href="#introducao" class="block py-2 text-gray-600 hover:text-teal-600 font-medium">Introdução</a>
+                <a href="#superficiais" class="block py-2 text-gray-600 hover:text-teal-600 font-medium">Micoses Superficiais</a>
+                <a href="#profundas" class="block py-2 text-gray-600 hover:text-teal-600 font-medium">Micoses Profundas</a>
+                <a href="#comparativo" class="block py-2 text-gray-600 hover:text-teal-600 font-medium">Comparativo</a>
+                <a href="#cards" class="block py-2 text-gray-600 hover:text-teal-600 font-medium">Cartões de Estudo</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Introdução -->
+        <section id="introducao" class="content-section active space-y-12">
+            <div class="bg-white p-8 rounded-2xl shadow-lg fade-in">
+                <div class="flex items-center mb-6">
+                    <div class="w-12 h-12 rounded-full bg-teal-100 flex items-center justify-center mr-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-teal-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    </div>
+                    <h2 class="text-3xl font-bold text-teal-700">Introdução às Micoses</h2>
+                </div>
+                <p class="text-gray-600 text-lg mb-6">As micoses são infecções causadas por fungos que podem acometer a pele, unhas, cabelos e até órgãos internos. Elas são classificadas de acordo com a profundidade da infecção nos tecidos. Esta aplicação interativa explora as principais micoses superficiais e profundas, seus agentes causadores, manifestações clínicas e métodos de diagnóstico.</p>
+                
+                <div class="mt-8 grid grid-cols-1 md:grid-cols-3 gap-6 text-center">
+                    <div class="border border-teal-200 bg-gradient-to-br from-teal-50 to-white p-6 rounded-xl shadow-md transition-all duration-300 hover:shadow-lg">
+                        <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-teal-100 flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-teal-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                            </svg>
+                        </div>
+                        <h3 class="font-semibold text-teal-800 text-xl mb-2">Superficiais</h3>
+                        <p class="text-gray-600">Afetam a camada mais externa da pele (camada córnea) e anexos (pelos e unhas). Geralmente não invasivas.</p>
+                    </div>
+                    <div class="border border-amber-200 bg-gradient-to-br from-amber-50 to-white p-6 rounded-xl shadow-md transition-all duration-300 hover:shadow-lg">
+                        <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-amber-100 flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                            </svg>
+                        </div>
+                        <h3 class="font-semibold text-amber-800 text-xl mb-2">Subcutâneas</h3>
+                        <p class="text-gray-600">Envolvem a derme, tecido subcutâneo e podem se disseminar pelos vasos linfáticos. Geralmente por inoculação traumática.</p>
+                    </div>
+                    <div class="border border-red-200 bg-gradient-to-br from-red-50 to-white p-6 rounded-xl shadow-md transition-all duration-300 hover:shadow-lg">
+                        <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-red-100 flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+                            </svg>
+                        </div>
+                        <h3 class="font-semibold text-red-800 text-xl mb-2">Sistêmicas</h3>
+                        <p class="text-gray-600">Iniciam-se nos pulmões e podem se disseminar para múltiplos órgãos, sendo as mais graves. Geralmente por inalação de esporos.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white p-8 rounded-2xl shadow-lg fade-in">
+                <h2 class="text-3xl font-bold text-teal-700 mb-6">Estrutura da Pele: O Campo de Batalha</h2>
+                <p class="text-gray-600 mb-6 text-lg">Compreender as camadas da pele é fundamental para entender onde os diferentes fungos atuam. Passe o mouse sobre as camadas para identificá-las e veja informações detalhadas sobre cada uma.</p>
+                
+                <div class="flex flex-col lg:flex-row gap-8 items-center">
+                    <div class="w-full lg:w-1/2">
+                        <div class="relative w-full max-w-md mx-auto p-6 border-2 border-teal-200 rounded-2xl bg-gradient-to-b from-teal-50 to-white shadow-md">
+                            <div data-layer="Epiderme" class="skin-layer bg-gradient-to-r from-amber-200 to-amber-300 text-amber-900 text-center py-6 font-semibold rounded-t-lg cursor-pointer transition-all duration-300 hover:from-amber-300 hover:to-amber-400 relative z-10 shadow">
+                                <div class="flex justify-between items-center px-4">
+                                    <span>Epiderme</span>
+                                    <span class="text-amber-700 text-sm">0.1-1.5mm</span>
+                                </div>
+                            </div>
+                            <div data-layer="Derme" class="skin-layer bg-gradient-to-r from-amber-400 to-amber-500 text-amber-900 text-center py-10 font-semibold cursor-pointer transition-all duration-300 hover:from-amber-500 hover:to-amber-600 relative z-10 shadow">
+                                <div class="flex justify-between items-center px-4">
+                                    <span>Derme</span>
+                                    <span class="text-amber-800 text-sm">1-4mm</span>
+                                </div>
+                            </div>
+                            <div data-layer="Hipoderme" class="skin-layer bg-gradient-to-r from-amber-600 to-amber-700 text-white text-center py-8 font-semibold rounded-b-lg cursor-pointer transition-all duration-300 hover:from-amber-700 hover:to-amber-800 relative z-10 shadow">
+                                <div class="flex justify-between items-center px-4">
+                                    <span>Hipoderme (T. Subcutâneo)</span>
+                                    <span class="text-amber-200 text-sm">variável</span>
+                                </div>
+                            </div>
+                            <div id="layer-info" class="mt-6 p-4 bg-teal-50 border border-teal-200 rounded-lg text-center font-medium text-gray-700 min-h-20 flex items-center justify-center"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="w-full lg:w-1/2">
+                        <div class="bg-gray-50 p-6 rounded-2xl border border-gray-200">
+                            <h3 class="text-xl font-bold text-teal-700 mb-4">Funções das Camadas da Pele</h3>
+                            <div class="space-y-4">
+                                <div class="flex items-start">
+                                    <div class="w-8 h-8 rounded-full bg-amber-200 flex items-center justify-center mr-3 mt-1 flex-shrink-0">
+                                        <span class="text-amber-800 font-bold">E</span>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-semibold text-gray-800">Epiderme</h4>
+                                        <p class="text-gray-600 text-sm">Barreira primária contra microrganismos. Composta principalmente por queratinócitos. Local de ação das micoses superficiais.</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-start">
+                                    <div class="w-8 h-8 rounded-full bg-amber-400 flex items-center justify-center mr-3 mt-1 flex-shrink-0">
+                                        <span class="text-amber-900 font-bold">D</span>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-semibold text-gray-800">Derme</h4>
+                                        <p class="text-gray-600 text-sm">Fornece resistência e elasticidade. Contém vasos sanguíneos, folículos pilosos e glândulas sudoríparas. Local de ação das micoses subcutâneas.</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-start">
+                                    <div class="w-8 h-8 rounded-full bg-amber-600 flex items-center justify-center mr-3 mt-1 flex-shrink-0">
+                                        <span class="text-white font-bold">H</span>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-semibold text-gray-800">Hipoderme</h4>
+                                        <p class="text-gray-600 text-sm">Isolamento térmico e reserva energética. Composta por tecido adiposo. Pode ser afetada em infecções profundas.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Micoses Superficiais -->
+        <section id="superficiais" class="content-section space-y-12">
+            <div class="bg-white p-8 rounded-2xl shadow-lg fade-in">
+                <div class="flex items-center mb-6">
+                    <div class="w-12 h-12 rounded-full bg-teal-100 flex items-center justify-center mr-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-teal-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                        </svg>
+                    </div>
+                    <h2 class="text-3xl font-bold text-teal-700">Micoses Superficiais</h2>
+                </div>
+                <p class="text-gray-600 text-lg">Estas infecções são as mais comuns e limitam-se à camada mais externa da pele e seus anexos, como cabelos e unhas. Nesta seção, exploramos a Pitiríase Versicolor, as diversas formas de Tineas (dermatofitoses) e a Candidíase, detalhando seus agentes, quadros clínicos e como diagnosticá-las.</p>
+            </div>
+            
+            <!-- Cards para cada micose superficial -->
+            <div class="space-y-8 disease-card-container">
+                <!-- Pitiríase Versicolor -->
+                <div class="disease-card bg-white p-6 rounded-2xl shadow-lg border border-teal-100">
+                    <div class="flex flex-col md:flex-row gap-6">
+                        <div class="md:w-1/3">
+                            <div class="bg-gradient-to-br from-teal-50 to-teal-100 p-4 rounded-xl h-full flex flex-col">
+                                <h3 class="text-2xl font-bold text-teal-800 mb-4">Pitiríase Versicolor</h3>
+                                <div class="flex-grow">
+                                    <div class="mb-4">
+                                        <h4 class="font-semibold text-teal-700 mb-2">Agente Principal</h4>
+                                        <p class="text-gray-700"><em>Malassezia furfur</em></p>
+                                    </div>
+                                    <div class="mb-4">
+                                        <h4 class="font-semibold text-teal-700 mb-2">Localização Preferencial</h4>
+                                        <p class="text-gray-700">Tronco, pescoço e braços</p>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-semibold text-teal-700 mb-2">Achado Microscópico</h4>
+                                        <p class="text-gray-700">"Espaguete com almôndegas"</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="md:w-2/3">
+                            <div class="flex border-b border-gray-200 mb-4 overflow-x-auto">
+                                <button class="tab-button py-3 px-6 text-gray-500 font-medium transition-colors duration-300 whitespace-nowrap active" data-target="pitiríase-agente">Agente</button>
+                                <button class="tab-button py-3 px-6 text-gray-500 font-medium transition-colors duration-300 whitespace-nowrap" data-target="pitiríase-clinica">Quadro Clínico</button>
+                                <button class="tab-button py-3 px-6 text-gray-500 font-medium transition-colors duration-300 whitespace-nowrap" data-target="pitiríase-diagnostico">Diagnóstico</button>
+                                <button class="tab-button py-3 px-6 text-gray-500 font-medium transition-colors duration-300 whitespace-nowrap" data-target="pitiríase-achados">Achados</button>
+                            </div>
+                            
+                            <div class="tab-content">
+                                <div id="pitiríase-agente" class="prose max-w-none block">
+                                    <p><strong>Agente:</strong> <em>Malassezia furfur</em> (e outras espécies), um fungo leveduriforme e lipofílico que faz parte da microbiota normal da pele. Torna-se patogênico sob certas condições (calor, umidade, oleosidade, imunossupressão).</p>
+                                    <div class="mt-4 p-4 bg-amber-50 rounded-lg border border-amber-200">
+                                        <h4 class="font-semibold text-amber-800 mb-2">Características do Agente</h4>
+                                        <ul class="list-disc pl-5 text-gray-700">
+                                            <li>Levedura lipofílica (depende de lipídios para crescimento)</li>
+                                            <li>Faz parte da microbiota normal da pele em 90% dos adultos</li>
+                                            <li>Transforma-se de levedura para forma micelial patogênica</li>
+                                            <li>Produz ácido azeláico que inibe a tirosinase, causando hipopigmentação</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                
+                                <div id="pitiríase-clinica" class="prose max-w-none hidden">
+                                    <p><strong>Lesões:</strong> Máculas hipo ou hipercrômicas, ou eritematosas, com descamação fina (furfurácea), localizadas principalmente no tronco superior, pescoço e braços.</p>
+                                    <p><strong>Sinais Clássicos:</strong></p>
+                                    <ul class="list-disc pl-5 text-gray-700">
+                                        <li><strong>Sinal de Zireli ou de Besnier:</strong> Descamação surge ao estirar ou raspar a pele</li>
+                                        <li>Lesões confluentes formando mapas geográficos</li>
+                                        <li>Prurido leve ou ausente</li>
+                                        <li>Mais evidente no verão (contraste com a pele bronzeada)</li>
+                                    </ul>
+                                    <div class="mt-4 p-4 bg-teal-50 rounded-lg border border-teal-200">
+                                        <h4 class="font-semibold text-teal-800 mb-2">Fatores de Risco</h4>
+                                        <ul class="list-disc pl-5 text-gray-700">
+                                            <li>Clima quente e úmido</li>
+                                            <li>Sudorese excessiva</li>
+                                            <li>Pele oleosa</li>
+                                            <li>Imunossupressão</li>
+                                            <li>Uso de óleos na pele</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                
+                                <div id="pitiríase-diagnostico" class="prose max-w-none hidden">
+                                    <p><strong>Exame Micológico Direto (EMD):</strong> Raspado da lesão com KOH 10% revela a imagem clássica de "espaguete com almôndegas" (hifas curtas e aglomerados de leveduras).</p>
+                                    <p><strong>Luz de Wood:</strong> Fluorescência amarelo-dourada ou esverdeada nas áreas afetadas.</p>
+                                    <p><strong>Diagnóstico Diferencial:</strong> Vitiligo, pitiríase alba, hanseníase, eczema.</p>
+                                    
+                                    <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div class="p-4 bg-purple-50 rounded-lg border border-purple-200">
+                                            <h4 class="font-semibold text-purple-800 mb-2">Tratamento Tópico</h4>
+                                            <ul class="list-disc pl-5 text-gray-700 text-sm">
+                                                <li>Selênio sulfeto 2,5%</li>
+                                                <li>Cetoconazol tópico</li>
+                                                <li>Ciclopirox olamina</li>
+                                                <li>Terbinafina tópica</li>
+                                            </ul>
+                                        </div>
+                                        <div class="p-4 bg-indigo-50 rounded-lg border border-indigo-200">
+                                            <h4 class="font-semibold text-indigo-800 mb-2">Tratamento Sistêmico</h4>
+                                            <ul class="list-disc pl-5 text-gray-700 text-sm">
+                                                <li>Cetoconazol 200mg/dia por 5-10 dias</li>
+                                                <li>Itraconazol 200mg/dia por 5-7 dias</li>
+                                                <li>Fluconazol 300mg/semana por 2-4 semanas</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div id="pitiríase-achados" class="prose max-w-none hidden">
+                                    <div class="flex flex-col md:flex-row gap-6">
+                                        <div class="md:w-1/2">
+                                            <h4 class="font-semibold text-teal-800 mb-3">Achados Clínicos</h4>
+                                            <div class="space-y-4">
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <div class="flex items-center mb-2">
+                                                        <div class="w-6 h-6 rounded-full bg-amber-500 flex items-center justify-center mr-2">
+                                                            <span class="text-white text-xs font-bold">1</span>
+                                                        </div>
+                                                        <h5 class="font-medium text-gray-800">Máculas Hipocrômicas</h5>
+                                                    </div>
+                                                    <p class="text-gray-600 text-sm">Manchas mais claras que a pele ao redor, especialmente visíveis no verão.</p>
+                                                </div>
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <div class="flex items-center mb-2">
+                                                        <div class="w-6 h-6 rounded-full bg-amber-500 flex items-center justify-center mr-2">
+                                                            <span class="text-white text-xs font-bold">2</span>
+                                                        </div>
+                                                        <h5 class="font-medium text-gray-800">Descamação Fina</h5>
+                                                    </div>
+                                                    <p class="text-gray-600 text-sm">Descamação furfurácea que se torna evidente ao raspar a lesão (sinal de Besnier).</p>
+                                                </div>
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <div class="flex items-center mb-2">
+                                                        <div class="w-6 h-6 rounded-full bg-amber-500 flex items-center justify-center mr-2">
+                                                            <span class="text-white text-xs font-bold">3</span>
+                                                        </div>
+                                                        <h5 class="font-medium text-gray-800">Distribuição no Tronco</h5>
+                                                    </div>
+                                                    <p class="text-gray-600 text-sm">Localização preferencial no tórax, costas, pescoço e porção proximal dos braços.</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="md:w-1/2">
+                                            <h4 class="font-semibold text-teal-800 mb-3">Achados Laboratoriais</h4>
+                                            <div class="space-y-4">
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <div class="flex items-center mb-2">
+                                                        <div class="w-6 h-6 rounded-full bg-teal-500 flex items-center justify-center mr-2">
+                                                            <span class="text-white text-xs font-bold">A</span>
+                                                        </div>
+                                                        <h5 class="font-medium text-gray-800">EMD: Espaguete com Almôndegas</h5>
+                                                    </div>
+                                                    <p class="text-gray-600 text-sm">Hifas curtas e curvas com aglomerados de esporos arredondados.</p>
+                                                </div>
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <div class="flex items-center mb-2">
+                                                        <div class="w-6 h-6 rounded-full bg-teal-500 flex items-center justify-center mr-2">
+                                                            <span class="text-white text-xs font-bold">B</span>
+                                                        </div>
+                                                        <h5 class="font-medium text-gray-800">Luz de Wood Positiva</h5>
+                                                    </div>
+                                                    <p class="text-gray-600 text-sm">Fluorescência amarelo-dourada devido à produção de pigmentos por Malassezia.</p>
+                                                </div>
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <div class="flex items-center mb-2">
+                                                        <div class="w-6 h-6 rounded-full bg-teal-500 flex items-center justify-center mr-2">
+                                                            <span class="text-white text-xs font-bold">C</span>
+                                                        </div>
+                                                        <h5 class="font-medium text-gray-800">Cultura</h5>
+                                                    </div>
+                                                    <p class="text-gray-600 text-sm">Meio com óleo (Sabouraud + azeite de oliva), crescimento em 5-7 dias a 32°C.</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Tineas (Dermatofitoses) -->
+                <div class="disease-card bg-white p-6 rounded-2xl shadow-lg border border-teal-100">
+                    <div class="flex flex-col md:flex-row gap-6">
+                        <div class="md:w-1/3">
+                            <div class="bg-gradient-to-br from-teal-50 to-teal-100 p-4 rounded-xl h-full flex flex-col">
+                                <h3 class="text-2xl font-bold text-teal-800 mb-4">Tineas (Dermatofitoses)</h3>
+                                <div class="flex-grow">
+                                    <div class="mb-4">
+                                        <h4 class="font-semibold text-teal-700 mb-2">Agentes Principais</h4>
+                                        <p class="text-gray-700"><em>Trichophyton, Microsporum, Epidermophyton</em></p>
+                                    </div>
+                                    <div class="mb-4">
+                                        <h4 class="font-semibold text-teal-700 mb-2">Localização</h4>
+                                        <p class="text-gray-700">Variável conforme o tipo</p>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-semibold text-teal-700 mb-2">Achado Microscópico</h4>
+                                        <p class="text-gray-700">Hifas hialinas septadas</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="md:w-2/3">
+                            <div class="flex border-b border-gray-200 mb-4 overflow-x-auto">
+                                <button class="tab-button py-3 px-6 text-gray-500 font-medium transition-colors duration-300 whitespace-nowrap active" data-target="tineas-agente">Agente</button>
+                                <button class="tab-button py-3 px-6 text-gray-500 font-medium transition-colors duration-300 whitespace-nowrap" data-target="tineas-clinica">Quadro Clínico</button>
+                                <button class="tab-button py-3 px-6 text-gray-500 font-medium transition-colors duration-300 whitespace-nowrap" data-target="tineas-diagnostico">Diagnóstico</button>
+                                <button class="tab-button py-3 px-6 text-gray-500 font-medium transition-colors duration-300 whitespace-nowrap" data-target="tineas-achados">Achados</button>
+                            </div>
+                            
+                            <div class="tab-content">
+                                <div id="tineas-agente" class="prose max-w-none block">
+                                    <p><strong>Agentes:</strong> Fungos filamentosos chamados dermatófitos, dos gêneros <em>Trichophyton</em>, <em>Microsporum</em> e <em>Epidermophyton</em>. Eles possuem afinidade pela queratina.</p>
+                                    
+                                    <div class="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+                                        <div class="p-4 bg-amber-50 rounded-lg border border-amber-200">
+                                            <h4 class="font-semibold text-amber-800 mb-2 text-center">Trichophyton</h4>
+                                            <ul class="list-disc pl-5 text-gray-700 text-sm">
+                                                <li>Mais comum</li>
+                                                <li>Acomete pele, unhas e cabelos</li>
+                                                <li>Ex: T. rubrum, T. mentagrophytes</li>
+                                            </ul>
+                                        </div>
+                                        <div class="p-4 bg-teal-50 rounded-lg border border-teal-200">
+                                            <h4 class="font-semibold text-teal-800 mb-2 text-center">Microsporum</h4>
+                                            <ul class="list-disc pl-5 text-gray-700 text-sm">
+                                                <li>Acomete cabelos e pele</li>
+                                                <li>Raramente afeta unhas</li>
+                                                <li>Ex: M. canis, M. audouinii</li>
+                                            </ul>
+                                        </div>
+                                        <div class="p-4 bg-purple-50 rounded-lg border border-purple-200">
+                                            <h4 class="font-semibold text-purple-800 mb-2 text-center">Epidermophyton</h4>
+                                            <ul class="list-disc pl-5 text-gray-700 text-sm">
+                                                <li>Acomete pele e unhas</li>
+                                                <li>Não afeta cabelos</li>
+                                                <li>Ex: E. floccosum</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="mt-4 p-4 bg-gray-50 rounded-lg border border-gray-200">
+                                        <h4 class="font-semibold text-gray-800 mb-2">Classificação por Habitat</h4>
+                                        <ul class="list-disc pl-5 text-gray-700">
+                                            <li><strong>Antropofílicos:</strong> Humanos são hospedeiros primários (ex: T. rubrum)</li>
+                                            <li><strong>Zoofílicos:</strong> Animais são hospedeiros primários (ex: M. canis)</li>
+                                            <li><strong>Geofílicos:</strong> Encontrados no solo (ex: M. gypseum)</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                
+                                <div id="tineas-clinica" class="prose max-w-none hidden">
+                                    <p>Varia conforme o local. Apresentação clássica é uma lesão anular (em anel), eritematosa, descamativa, com bordas ativas e crescimento centrífugo.</p>
+                                    
+                                    <div class="mt-4">
+                                        <h4 class="font-semibold text-teal-800 mb-3">Explore os tipos de Tinea:</h4>
+                                        <div class="flex flex-col md:flex-row gap-6">
+                                            <div class="md:w-1/2">
+                                                <div id="tinea-interactive" class="relative max-w-xs mx-auto mt-2">
+                                                    <svg width="200" height="300" viewBox="0 0 200 300" class="mx-auto">
+                                                        <!-- Cabeça -->
+                                                        <circle cx="100" cy="50" r="25" class="body-map-area" data-tinea="capitis" fill="#4FD1C5" />
+                                                        <!-- Tronco -->
+                                                        <rect x="75" y="75" width="50" height="100" class="body-map-area" data-tinea="corporis" fill="#4FD1C5" />
+                                                        <!-- Braços -->
+                                                        <rect x="40" y="75" width="35" height="60" class="body-map-area" data-tinea="corporis" fill="#4FD1C5" />
+                                                        <rect x="125" y="75" width="35" height="60" class="body-map-area" data-tinea="corporis" fill="#4FD1C5" />
+                                                        <!-- Virilha -->
+                                                        <path d="M75 175 L125 175 L115 225 L85 225 Z" class="body-map-area" data-tinea="cruris" fill="#4FD1C5" />
+                                                        <!-- Pernas -->
+                                                        <rect x="80" y="225" width="15" height="50" class="body-map-area" data-tinea="pedis" fill="#4FD1C5" />
+                                                        <rect x="105" y="225" width="15" height="50" class="body-map-area" data-tinea="pedis" fill="#4FD1C5" />
+                                                    </svg>
+                                                </div>
+                                            </div>
+                                            <div class="md:w-1/2">
+                                                <div id="tinea-info" class="p-4 bg-teal-50 rounded-lg border border-teal-200 h-full flex items-center justify-center">
+                                                    <p class="text-gray-600 text-center">Clique em uma área do corpo para ver detalhes sobre o tipo de Tinea correspondente.</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div id="tineas-diagnostico" class="prose max-w-none hidden">
+                                    <p><strong>Exame Micológico Direto (EMD):</strong> Raspado de bordas de lesões mostra hifas hialinas e septadas.</p>
+                                    <p><strong>Cultura:</strong> Meio de Sabouraud (padrão-ouro, mas demorado - 2-4 semanas).</p>
+                                    <p><strong>Luz de Wood:</strong> Útil para algumas <em>Tinea capitis</em> por <em>Microsporum</em> (fluorescência verde-brilhante).</p>
+                                    
+                                    <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div class="p-4 bg-amber-50 rounded-lg border border-amber-200">
+                                            <h4 class="font-semibold text-amber-800 mb-2">Diagnóstico Diferencial</h4>
+                                            <ul class="list-disc pl-5 text-gray-700 text-sm">
+                                                <li>Psoríase</li>
+                                                <li>Dermatite seborreica</li>
+                                                <li>Eczema numular</li>
+                                                <li>Lúpus eritematoso</li>
+                                                <li>Eritrasma</li>
+                                            </ul>
+                                        </div>
+                                        <div class="p-4 bg-teal-50 rounded-lg border border-teal-200">
+                                            <h4 class="font-semibold text-teal-800 mb-2">Tratamento</h4>
+                                            <ul class="list-disc pl-5 text-gray-700 text-sm">
+                                                <li><strong>Tópico:</strong> Azóis, alilaminas, ciclopirox olamina</li>
+                                                <li><strong>Sistêmico:</strong> Terbinafina, itraconazol, fluconazol, griseofulvina</li>
+                                                <li>Duração varia conforme localização e extensão</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div id="tineas-achados" class="prose max-w-none hidden">
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div>
+                                            <h4 class="font-semibold text-teal-800 mb-3">Achados Clínicos por Tipo</h4>
+                                            <div class="space-y-3">
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <h5 class="font-medium text-gray-800 mb-1">Tinea Capitis</h5>
+                                                    <p class="text-gray-600 text-sm">Alopecia em placas, descamação, cabelos quebradiços ("black dots"), cerion (reações inflamatórias intensas).</p>
+                                                </div>
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <h5 class="font-medium text-gray-800 mb-1">Tinea Corporis</h5>
+                                                    <p class="text-gray-600 text-sm">Lesões anulares com bordas ativas, eritematosas e descamativas, centro mais claro, prurido.</p>
+                                                </div>
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <h5 class="font-medium text-gray-800 mb-1">Tinea Cruris</h5>
+                                                    <p class="text-gray-600 text-sm">Eritema e descamação simétricos na virilha, poupando o escroto, prurido intenso.</p>
+                                                </div>
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <h5 class="font-medium text-gray-800 mb-1">Tinea Pedis</h5>
+                                                    <p class="text-gray-600 text-sm">Formas interdigital, mocassim ou vesicobolhosa. Maceração, fissuras, descamação nos pés.</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <h4 class="font-semibold text-teal-800 mb-3">Achados Laboratoriais</h4>
+                                            <div class="space-y-3">
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <h5 class="font-medium text-gray-800 mb-1">Exame Micológico Direto</h5>
+                                                    <p class="text-gray-600 text-sm">Hifas hialinas, septadas, ramificadas, com artroconídios.</p>
+                                                </div>
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <h5 class="font-medium text-gray-800 mb-1">Cultura</h5>
+                                                    <p class="text-gray-600 text-sm">Colônias algodonosas ou aveludadas, coloração variável conforme espécie.</p>
+                                                </div>
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <h5 class="font-medium text-gray-800 mb-1">Histopatologia</h5>
+                                                    <p class="text-gray-600 text-sm">Hifas na camada córnea, dermatite perivascular na derme.</p>
+                                                </div>
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <h5 class="font-medium text-gray-800 mb-1">Luz de Wood</h5>
+                                                    <p class="text-gray-600 text-sm">Fluorescência verde-brilhante em infecções por Microsporum.</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Candidíase -->
+                <div class="disease-card bg-white p-6 rounded-2xl shadow-lg border border-teal-100">
+                    <div class="flex flex-col md:flex-row gap-6">
+                        <div class="md:w-1/3">
+                            <div class="bg-gradient-to-br from-teal-50 to-teal-100 p-4 rounded-xl h-full flex flex-col">
+                                <h3 class="text-2xl font-bold text-teal-800 mb-4">Candidíase</h3>
+                                <div class="flex-grow">
+                                    <div class="mb-4">
+                                        <h4 class="font-semibold text-teal-700 mb-2">Agente Principal</h4>
+                                        <p class="text-gray-700"><em>Candida albicans</em></p>
+                                    </div>
+                                    <div class="mb-4">
+                                        <h4 class="font-semibold text-teal-700 mb-2">Localização</h4>
+                                        <p class="text-gray-700">Mucosas, dobras cutâneas</p>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-semibold text-teal-700 mb-2">Achado Microscópico</h4>
+                                        <p class="text-gray-700">Leveduras e pseudo-hifas</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="md:w-2/3">
+                            <div class="flex border-b border-gray-200 mb-4 overflow-x-auto">
+                                <button class="tab-button py-3 px-6 text-gray-500 font-medium transition-colors duration-300 whitespace-nowrap active" data-target="candidiase-agente">Agente</button>
+                                <button class="tab-button py-3 px-6 text-gray-500 font-medium transition-colors duration-300 whitespace-nowrap" data-target="candidiase-clinica">Quadro Clínico</button>
+                                <button class="tab-button py-3 px-6 text-gray-500 font-medium transition-colors duration-300 whitespace-nowrap" data-target="candidiase-diagnostico">Diagnóstico</button>
+                                <button class="tab-button py-3 px-6 text-gray-500 font-medium transition-colors duration-300 whitespace-nowrap" data-target="candidiase-achados">Achados</button>
+                            </div>
+                            
+                            <div class="tab-content">
+                                <div id="candidiase-agente" class="prose max-w-none block">
+                                    <p><strong>Agente:</strong> <em>Candida albicans</em> e outras espécies (<em>C. tropicalis, C. glabrata, C. krusei, C. parapsilosis</em>). É um fungo oportunista, comensal de mucosas.</p>
+                                    
+                                    <div class="mt-4 p-4 bg-amber-50 rounded-lg border border-amber-200">
+                                        <h4 class="font-semibold text-amber-800 mb-2">Fatores de Virulência</h4>
+                                        <ul class="list-disc pl-5 text-gray-700">
+                                            <li>Formação de pseudo-hifas e hifas verdadeiras</li>
+                                            <li>Adesão a superfícies epiteliais</li>
+                                            <li>Produção de proteinases e fosfolipases</li>
+                                            <li>Formação de biofilmes</li>
+                                            <li>Troca fenotípica (transição levedura-hifa)</li>
+                                        </ul>
+                                    </div>
+                                    
+                                    <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div class="p-4 bg-teal-50 rounded-lg border border-teal-200">
+                                            <h4 class="font-semibold text-teal-800 mb-2">Fatores Predisponentes Locais</h4>
+                                            <ul class="list-disc pl-5 text-gray-700 text-sm">
+                                                <li>Umidade e calor</li>
+                                                <li>Oclusão</li>
+                                                <li>Trauma local</li>
+                                                <li>Antibióticos tópicos</li>
+                                            </ul>
+                                        </div>
+                                        <div class="p-4 bg-purple-50 rounded-lg border border-purple-200">
+                                            <h4 class="font-semibold text-purple-800 mb-2">Fatores Predisponentes Sistêmicos</h4>
+                                            <ul class="list-disc pl-5 text-gray-700 text-sm">
+                                                <li>Diabetes mellitus</li>
+                                                <li>Imunossupressão</li>
+                                                <li>Antibióticos sistêmicos</li>
+                                                <li>Gestacao</li>
+                                                <li>Obesidade</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div id="candidiase-clinica" class="prose max-w-none hidden">
+                                    <p><strong>Formas Clínicas:</strong></p>
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                                        <div class="p-4 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                            <h5 class="font-semibold text-teal-700 mb-2">Candidíase Oral ("Sapinho")</h5>
+                                            <p class="text-gray-600 text-sm">Placas brancas cremosas que podem ser removidas, deixando base eritematosa. Queilite angular (perlèche).</p>
+                                        </div>
+                                        <div class="p-4 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                            <h5 class="font-semibold text-teal-700 mb-2">Candidíase Genital</h5>
+                                            <p class="text-gray-600 text-sm">Vulvovaginite (prurido, corrimento branco grumoso, eritema), balanite (eritema, edema, pústulas).</p>
+                                        </div>
+                                        <div class="p-4 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                            <h5 class="font-semibold text-teal-700 mb-2">Candidíase Intertriginosa</h5>
+                                            <p class="text-gray-600 text-sm">Em dobras de pele (axilas, virilhas, infra-mamária) - lesão vermelha, úmida, com lesões satélites e bordas bem demarcadas.</p>
+                                        </div>
+                                        <div class="p-4 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                            <h5 class="font-semibold text-teal-700 mb-2">Candidíase de Fraldas</h5>
+                                            <p class="text-gray-600 text-sm">Eritema brilhante intenso, com pústulas e lesões satélites na área das fraldas.</p>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="mt-4 p-4 bg-amber-50 rounded-lg border border-amber-200">
+                                        <h4 class="font-semibold text-amber-800 mb-2">Formas Especiais</h4>
+                                        <ul class="list-disc pl-5 text-gray-700">
+                                            <li><strong>Candidíase mucocutânea crônica:</strong> Defeito na imunidade celular</li>
+                                            <li><strong>Onicomicose candidiásica:</strong> Acometimento de unhas, paroníquia</li>
+                                            <li><strong>Candidíase invasiva/sistêmica:</strong> Pacientes imunocomprometidos, cateteres venosos</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                
+                                <div id="candidiase-diagnostico" class="prose max-w-none hidden">
+                                    <p><strong>Exame Micológico Direto (EMD):</strong> Visualização de leveduras e pseudo-hifas, que são características da infecção por <em>Candida</em>.</p>
+                                    <p><strong>Cultura:</strong> Meio de Sabouraud, crescimento em 2-3 dias. Identificação de espécies pode ser necessária.</p>
+                                    <p><strong>Diagnóstico Diferencial:</strong> Líquen plano, leucoplasia, dermatite de contato, dermatite seborreica.</p>
+                                    
+                                    <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div class="p-4 bg-teal-50 rounded-lg border border-teal-200">
+                                            <h4 class="font-semibold text-teal-800 mb-2">Tratamento Tópico</h4>
+                                            <ul class="list-disc pl-5 text-gray-700 text-sm">
+                                                <li>Nistatina</li>
+                                                <li>Azóis (clotrimazol, miconazol)</li>
+                                                <li>Ciclopirox olamina</li>
+                                                <li>Amorolfina (para onicomicose)</li>
+                                            </ul>
+                                        </div>
+                                        <div class="p-4 bg-purple-50 rounded-lg border border-purple-200">
+                                            <h4 class="font-semibold text-purple-800 mb-2">Tratamento Sistêmico</h4>
+                                            <ul class="list-disc pl-5 text-gray-700 text-sm">
+                                                <li>Fluconazol</li>
+                                                <li>Itraconazol</li>
+                                                <li>Voriconazol (para espécies resistentes)</li>
+                                                <li>Equinocandinas (caspofungina, para formas invasivas)</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div id="candidiase-achados" class="prose max-w-none hidden">
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div>
+                                            <h4 class="font-semibold text-teal-800 mb-3">Achados Clínicos</h4>
+                                            <div class="space-y-3">
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <h5 class="font-medium text-gray-800 mb-1">Placas Brancas Cremosas</h5>
+                                                    <p class="text-gray-600 text-sm">Nas formas mucosas, placas aderentes que podem ser removidas com dificuldade.</p>
+                                                </div>
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <h5 class="font-medium text-gray-800 mb-1">Eritema e Edema</h5>
+                                                    <p class="text-gray-600 text-sm">Base eritematosa após remoção das placas, edema nas formas genitais.</p>
+                                                </div>
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <h5 class="font-medium text-gray-800 mb-1">Lesões Satélites</h5>
+                                                    <p class="text-gray-600 text-sm">Pústulas ou pápulas fora da área principal, características da candidíase cutânea.</p>
+                                                </div>
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <h5 class="font-medium text-gray-800 mb-1">Maceração e Fissuras</h5>
+                                                    <p class="text-gray-600 text-sm">Nas áreas intertriginosas, pele úmida e amolecida com fissuras dolorosas.</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <h4 class="font-semibold text-teal-800 mb-3">Achados Laboratoriais</h4>
+                                            <div class="space-y-3">
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <h5 class="font-medium text-gray-800 mb-1">Exame Micológico Direto</h5>
+                                                    <p class="text-gray-600 text-sm">Leveduras gemulando e pseudo-hifas (células alongadas com constrições).</p>
+                                                </div>
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <h5 class="font-medium text-gray-800 mb-1">Cultura</h5>
+                                                    <p class="text-gray-600 text-sm">Colônias cremosas, brancas a bege, crescimento rápido em Sabouraud.</p>
+                                                </div>
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <h5 class="font-medium text-gray-800 mb-1">Teste de Germinação</h5>
+                                                    <p class="text-gray-600 text-sm">Formação de tubos germinativos em soro (C. albicans).</p>
+                                                </div>
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <h5 class="font-medium text-gray-800 mb-1">Histopatologia</h5>
+                                                    <p class="text-gray-600 text-sm">Leveduras e pseudo-hifas no estrato córneo, infiltrado inflamatório na derme.</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Micoses Profundas -->
+        <section id="profundas" class="content-section space-y-12">
+            <div class="bg-white p-8 rounded-2xl shadow-lg fade-in">
+                <div class="flex items-center mb-6">
+                    <div class="w-12 h-12 rounded-full bg-teal-100 flex items-center justify-center mr-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-teal-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+                        </svg>
+                    </div>
+                    <h2 class="text-3xl font-bold text-teal-700">Micoses Profundas (Subcutâneas e Sistêmicas)</h2>
+                </div>
+                <p class="text-gray-600 text-lg">As micoses profundas são mais graves, envolvendo camadas mais internas da pele e podendo, em alguns casos, disseminar-se para outros órgãos. Aqui, abordaremos a Esporotricose, a Cromomicose e a Paracoccidioidomicose, doenças com manifestações clínicas distintas e que exigem diagnóstico preciso para um tratamento eficaz.</p>
+            </div>
+            
+            <!-- Cards para cada micose profunda -->
+            <div class="space-y-8 disease-card-container">
+                <!-- Esporotricose -->
+                <div class="disease-card bg-white p-6 rounded-2xl shadow-lg border border-teal-100">
+                    <div class="flex flex-col md:flex-row gap-6">
+                        <div class="md:w-1/3">
+                            <div class="bg-gradient-to-br from-amber-50 to-amber-100 p-4 rounded-xl h-full flex flex-col">
+                                <h3 class="text-2xl font-bold text-amber-800 mb-4">Esporotricose</h3>
+                                <div class="flex-grow">
+                                    <div class="mb-4">
+                                        <h4 class="font-semibold text-amber-700 mb-2">Agente Principal</h4>
+                                        <p class="text-gray-700"><em>Sporothrix schenckii</em></p>
+                                    </div>
+                                    <div class="mb-4">
+                                        <h4 class="font-semibold text-amber-700 mb-2">Localização</h4>
+                                        <p class="text-gray-700">Pele e vasos linfáticos</p>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-semibold text-amber-700 mb-2">Achado Microscópico</h4>
+                                        <p class="text-gray-700">Corpos asteroides</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="md:w-2/3">
+                            <div class="flex border-b border-gray-200 mb-4 overflow-x-auto">
+                                <button class="tab-button py-3 px-6 text-gray-500 font-medium transition-colors duration-300 whitespace-nowrap active" data-target="esporotricose-agente">Agente</button>
+                                <button class="tab-button py-3 px-6 text-gray-500 font-medium transition-colors duration-300 whitespace-nowrap" data-target="esporotricose-clinica">Quadro Clínico</button>
+                                <button class="tab-button py-3 px-6 text-gray-500 font-medium transition-colors duration-300 whitespace-nowrap" data-target="esporotricose-diagnostico">Diagnóstico</button>
+                                <button class="tab-button py-3 px-6 text-gray-500 font-medium transition-colors duration-300 whitespace-nowrap" data-target="esporotricose-achados">Achados</button>
+                            </div>
+                            
+                            <div class="tab-content">
+                                <div id="esporotricose-agente" class="prose max-w-none block">
+                                    <p><strong>Agente:</strong> <em>Sporothrix schenckii</em>, um fungo dimórfico encontrado no solo e em plantas (especialmente roseiras e esfagno). Conhecida como "doença do jardineiro".</p>
+                                    
+                                    <div class="mt-4 p-4 bg-amber-50 rounded-lg border border-amber-200">
+                                        <h4 class="font-semibold text-amber-800 mb-2">Características do Agente</h4>
+                                        <ul class="list-disc pl-5 text-gray-700">
+                                            <li><strong>Dimórfico:</strong> Levedura a 37°C (nos tecidos), fungo filamentoso a 25°C (no ambiente)</li>
+                                            <li>Habitante natural do solo, plantas em decomposição, esfagno (musgo)</li>
+                                            <li>Inoculação traumática (espinhos, farpas, arranhões de gatos)</li>
+                                            <li>Endêmica em regiões tropicais e subtropicais</li>
+                                        </ul>
+                                    </div>
+                                    
+                                    <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div class="p-4 bg-teal-50 rounded-lg border border-teal-200">
+                                            <h4 class="font-semibold text-teal-800 mb-2">Forma Ambiental (25°C)</h4>
+                                            <ul class="list-disc pl-5 text-gray-700 text-sm">
+                                                <li>Hifas finas e hialinas</li>
+                                                <li>Conidios em forma de flor ("roseta")</li>
+                                                <li>Colônias inicialmente brancas, depois escuras</li>
+                                            </ul>
+                                        </div>
+                                        <div class="p-4 bg-purple-50 rounded-lg border border-purple-200">
+                                            <h4 class="font-semibold text-purple-800 mb-2">Forma Parasitária (37°C)</h4>
+                                            <ul class="list-disc pl-5 text-gray-700 text-sm">
+                                                <li>Leveduras alongadas ("cigarros")</li>
+                                                <li>Multiplicação por brotamento</li>
+                                                <li>Colônias cremosas, cor de carne</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div id="esporotricose-clinica" class="prose max-w-none hidden">
+                                    <p><strong>Forma Cutâneo-linfática:</strong> Mais comum (75-80% dos casos). Cancro de inoculação no local do trauma, seguido por nódulos que surgem ao longo do trajeto linfático ascendente, que podem ulcerar.</p>
+                                    
+                                    <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div class="p-4 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                            <h5 class="font-semibold text-amber-700 mb-2">Forma Cutânea Fixa</h5>
+                                            <p class="text-gray-600 text-sm">Lesão única, não se dissemina, pode ser verrucosa, ulcerada ou com aspecto de acne.</p>
+                                        </div>
+                                        <div class="p-4 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                            <h5 class="font-semibold text-amber-700 mb-2">Forma Cutâneo-linfática</h5>
+                                            <p class="text-gray-600 text-sm">Lesão inicial + nódulos subcutâneos ao longo dos vasos linfáticos ("em rosário").</p>
+                                        </div>
+                                        <div class="p-4 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                            <h5 class="font-semibold text-amber-700 mb-2">Forma Disseminada</h5>
+                                            <p class="text-gray-600 text-sm">Múltiplas lesões cutâneas sem padrão linfático, em imunossuprimidos.</p>
+                                        </div>
+                                        <div class="p-4 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                            <h5 class="font-semibold text-amber-700 mb-2">Forma Extracutânea</h5>
+                                            <p class="text-gray-600 text-sm">Óssea, articular, pulmonar, ocular ou meníngea (rara, mas grave).</p>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="mt-4 p-4 bg-amber-50 rounded-lg border border-amber-200">
+                                        <h4 class="font-semibold text-amber-800 mb-2">Transmissão Zoonótica</h4>
+                                        <p class="text-gray-700">Gatos são importantes reservatórios e transmissores. A transmissão ocorre por arranhões, mordidas ou contato com lesões dos animais.</p>
+                                    </div>
+                                </div>
+                                
+                                <div id="esporotricose-diagnostico" class="prose max-w-none hidden">
+                                    <p><strong>Cultura:</strong> Padrão-ouro. Coleta de exsudato ou biópsia da lesão. Crescimento em 3-5 dias a 25-30°C.</p>
+                                    <p><strong>Histopatologia:</strong> Pode revelar corpos asteroides (fenômeno de Splendore-Hoeppli), que são eosinofílicos e circundam a levedura.</p>
+                                    <p><strong>Intradermorreacao:</strong> Teste de sporotrichina (positivo após 2-3 semanas do início da infecção).</p>
+                                    
+                                    <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div class="p-4 bg-teal-50 rounded-lg border border-teal-200">
+                                            <h4 class="font-semibold text-teal-800 mb-2">Diagnóstico Diferencial</h4>
+                                            <ul class="list-disc pl-5 text-gray-700 text-sm">
+                                                <li>Infecções por micobactérias atípicas</li>
+                                                <li>Leishmaniose cutânea</li>
+                                                <li>Cromomicose</li>
+                                                <li>Nocardiose</li>
+                                                <li>Tularemia</li>
+                                            </ul>
+                                        </div>
+                                        <div class="p-4 bg-purple-50 rounded-lg border border-purple-200">
+                                            <h4 class="font-semibold text-purple-800 mb-2">Tratamento</h4>
+                                            <ul class="list-disc pl-5 text-gray-700 text-sm">
+                                                <li><strong>Iodeto de potássio saturado:</strong> Tradicional, por 3-6 meses</li>
+                                                <li><strong>Itraconazol:</strong> Droga de escolha, 200mg/dia por 3-6 meses</li>
+                                                <li><strong>Terbinafina:</strong> Alternativa, 500mg 2x/dia por 3-6 meses</li>
+                                                <li><strong>Anfotericina B:</strong> Formas graves ou resistentes</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div id="esporotricose-achados" class="prose max-w-none hidden">
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div>
+                                            <h4 class="font-semibold text-amber-800 mb-3">Achados Clínicos</h4>
+                                            <div class="space-y-3">
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <h5 class="font-medium text-gray-800 mb-1">Cancro de Inoculação</h5>
+                                                    <p class="text-gray-600 text-sm">Nódulo ou pápula no local do trauma, que pode ulcerar e formar crosta.</p>
+                                                </div>
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <h5 class="font-medium text-gray-800 mb-1">Nódulos Subcutâneos</h5>
+                                                    <p class="text-gray-600 text-sm">Ao longo dos vasos linfáticos, fixos ou móveis, que podem ulcerar ("em rosário").</p>
+                                                </div>
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <h5 class="font-medium text-gray-800 mb-1">Linfedema</h5>
+                                                    <p class="text-gray-600 text-sm">Edema persistente no membro afetado devido à obstrução linfática.</p>
+                                                </div>
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <h5 class="font-medium text-gray-800 mb-1">Lesões Verrucosas</h5>
+                                                    <p class="text-gray-600 text-sm">Na forma cutânea fixa, placas verrucosas com superfície irregular.</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <h4 class="font-semibold text-amber-800 mb-3">Achados Laboratoriais</h4>
+                                            <div class="space-y-3">
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <h5 class="font-medium text-gray-800 mb-1">Cultura</h5>
+                                                    <p class="text-gray-600 text-sm">Colônias inicialmente brancas, tornando-se escuras, com conidios em forma de flor.</p>
+                                                </div>
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <h5 class="font-medium text-gray-800 mb-1">Histopatologia</h5>
+                                                    <p class="text-gray-600 text-sm">Granuloma piogranulomatoso, corpos asteroides (fenômeno de Splendore-Hoeppli).</p>
+                                                </div>
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <h5 class="font-medium text-gray-800 mb-1">Exame Direto</h5>
+                                                    <p class="text-gray-600 text-sm">Leveduras alongadas ("cigarros") de difícil visualização (poucas nas lesões).</p>
+                                                </div>
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <h5 class="font-medium text-gray-800 mb-1">Sorologia</h5>
+                                                    <p class="text-gray-600 text-sm">Pouco utilizada, aglutinação em látex ou ELISA para formas extracutâneas.</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Cromomicose -->
+                <div class="disease-card bg-white p-6 rounded-2xl shadow-lg border border-teal-100">
+                    <div class="flex flex-col md:flex-row gap-6">
+                        <div class="md:w-1/3">
+                            <div class="bg-gradient-to-br from-amber-50 to-amber-100 p-4 rounded-xl h-full flex flex-col">
+                                <h3 class="text-2xl font-bold text-amber-800 mb-4">Cromomicose</h3>
+                                <div class="flex-grow">
+                                    <div class="mb-4">
+                                        <h4 class="font-semibold text-amber-700 mb-2">Agentes Principais</h4>
+                                        <p class="text-gray-700"><em>Fonsecaea pedrosoi</em></p>
+                                    </div>
+                                    <div class="mb-4">
+                                        <h4 class="font-semibold text-amber-700 mb-2">Localização</h4>
+                                        <p class="text-gray-700">Membros inferiores</p>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-semibold text-amber-700 mb-2">Achado Microscópico</h4>
+                                        <p class="text-gray-700">Corpos muriformes</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="md:w-2/3">
+                            <div class="flex border-b border-gray-200 mb-4 overflow-x-auto">
+                                <button class="tab-button py-3 px-6 text-gray-500 font-medium transition-colors duration-300 whitespace-nowrap active" data-target="cromomicose-agente">Agente</button>
+                                <button class="tab-button py-3 px-6 text-gray-500 font-medium transition-colors duration-300 whitespace-nowrap" data-target="cromomicose-clinica">Quadro Clínico</button>
+                                <button class="tab-button py-3 px-6 text-gray-500 font-medium transition-colors duration-300 whitespace-nowrap" data-target="cromomicose-diagnostico">Diagnóstico</button>
+                                <button class="tab-button py-3 px-6 text-gray-500 font-medium transition-colors duration-300 whitespace-nowrap" data-target="cromomicose-achados">Achados</button>
+                            </div>
+                            
+                            <div class="tab-content">
+                                <div id="cromomicose-agente" class="prose max-width: none; block">
+                                    <p><strong>Agentes:</strong> Fungos demáceos (pigmentados), como <em>Fonsecaea pedrosoi</em> (mais comum), <em>Phialophora verrucosa</em>, <em>Cladophialophora carrionii</em>. A infecção ocorre por inoculação traumática.</p>
+                                    
+                                    <div class="mt-4 p-4 bg-amber-50 rounded-lg border border-amber-200">
+                                        <h4 class="font-semibold text-amber-800 mb-2">Características dos Agentes</h4>
+                                        <ul class="list-disc pl-5 text-gray-700">
+                                            <li><strong>Demáceos (feómicosóticos):</strong> Fungos naturalmente pigmentados (melanina)</li>
+                                            <li>Crescimento lento (2-4 semanas)</li>
+                                            <li>Colônias oliváceas, acinzentadas ou negras</li>
+                                            <li>Hifas septadas, pigmentadas (naturalmente escuras)</li>
+                                            <li>Encontrados no solo, madeira em decomposição, vegetais</li>
+                                        </ul>
+                                    </div>
+                                    
+                                    <div class="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+                                        <div class="p-4 bg-teal-50 rounded-lg border border-teal-200">
+                                            <h4 class="font-semibold text-teal-800 mb-2 text-center">Fonsecaea</h4>
+                                            <ul class="list-disc pl-5 text-gray-700 text-sm">
+                                                <li>Mais comum no Brasil</li>
+                                                <li>Conidios em cadeias</li>
+                                                <li>Vários tipos de esporulação</li>
+                                            </ul>
+                                        </div>
+                                        <div class="p-4 bg-purple-50 rounded-lg border border-purple-200">
+                                            <h4 class="font-semibold text-purple-800 mb-2 text-center">Phialophora</h4>
+                                            <ul class="list-disc pl-5 text-gray-700 text-sm">
+                                                <li>Vaso de esporulação (fialide)</li>
+                                                <li>Conidios em massa na extremidade</li>
+                                                <li>Colônias oliváceas</li>
+                                            </ul>
+                                        </div>
+                                        <div class="p-4 bg-indigo-50 rounded-lg border border-indigo-200">
+                                            <h4 class="font-semibold text-indigo-800 mb-2 text-center">Cladophialophora</h4>
+                                            <ul class="list-disc pl-5 text-gray-700 text-sm">
+                                                <li>Comum em regiões áridas</li>
+                                                <li>Conidios em longas cadeias</li>
+                                                <li>C. carrionii na América do Sul</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div id="cromomicose-clinica" class="prose max-w-none hidden">
+                                    <p>Lesões cutâneas crônicas, polimórficas, geralmente nos membros inferiores. Placas verrucosas, nodulares, de crescimento lento, que podem se assemelhar a couve-flor.</p>
+                                    
+                                    <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div class="p-4 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                            <h5 class="font-semibold text-amber-700 mb-2">Estágio Inicial (Nodular)</h5>
+                                            <p class="text-gray-600 text-sm">Nódulo eritematoso ou violáceo no local da inoculação, crescimento lento.</p>
+                                        </div>
+                                        <div class="p-4 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                            <h5 class="font-semibold text-amber-700 mb-2">Estágio Placa Verrucosa</h5>
+                                            <p class="text-gray-600 text-sm">Placa elevada, verrucosa, com superfície irregular, bordas bem definidas.</p>
+                                        </div>
+                                        <div class="p-4 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                            <h5 class="font-semibold text-amber-700 mb-2">Estágio Tumoral</h5>
+                                            <p class="text-gray-600 text-sm">Lesões exofíticas, semelhantes a couve-flor, com crostas e fissuras.</p>
+                                        </div>
+                                        <div class="p-4 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                            <h5 class="font-semibold text-amber-700 mb-2">Estágio Cicatricial</h5>
+                                            <p class="text-gray-600 text-sm">Áreas de atrofia e cicatriz com atividade periférica ("cicatriz que caminha").</p>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="mt-4 p-4 bg-amber-50 rounded-lg border border-amber-200">
+                                        <h4 class="font-semibold text-amber-800 mb-2">Características Clínicas</h4>
+                                        <ul class="list-disc pl-5 text-gray-700">
+                                            <li>Evolução crônica (anos a décadas)</li>
+                                            <li>Predileção por membros inferiores (90% dos casos)</li>
+                                            <li>Raramente dissemina (exceto em imunossuprimidos)</li>
+                                            <li>Não acomete músculos, ossos ou linfonodos</li>
+                                            <li>Pode causar linfedema secundário</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                
+                                <div id="cromomicose-diagnostico" class="prose max-w-none hidden">
+                                    <p><strong>Exame Micológico Direto (EMD) e Histopatologia:</strong> Achado patognomônico de corpos muriformes ou fumagoides (células escleróticas), que se assemelham a "grãos de cobre" ou "moedas".</p>
+                                    <p><strong>Cultura:</strong> Meio de Sabouraud, crescimento lento (2-4 semanas), colônias escuras e aveludadas.</p>
+                                    <p><strong>Diagnóstico Diferencial:</strong> Blastomicose, paracoccidioidomicose, leishmaniose, tuberculose verrucosa cutis, carcinoma espinocelular.</p>
+                                    
+                                    <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div class="p-4 bg-teal-50 rounded-lg border border-teal-200">
+                                            <h4 class="font-semibold text-teal-800 mb-2">Tratamento</h4>
+                                            <ul class="list-disc pl-5 text-gray-700 text-sm">
+                                                <li><strong>Itraconazol:</strong> 200-400mg/dia por 6-12 meses</li>
+                                                <li><strong>Terbinafina:</strong> 500mg/dia por 6-12 meses</li>
+                                                <li><strong>Fluconazol:</strong> Menos eficaz, 400-800mg/dia</li>
+                                                <li><strong>Cirurgia:</strong> Para lesões pequenas e localizadas</li>
+                                                <li><strong>Crioterapia:</strong> Para lesões pequenas</li>
+                                            </ul>
+                                        </div>
+                                        <div class="p-4 bg-purple-50 rounded-lg border border-purple-200">
+                                            <h4 class="font-semibold text-purple-800 mb-2">Prognóstico</h4>
+                                            <ul class="list-disc pl-5 text-gray-700 text-sm">
+                                                <li>Bom com tratamento adequado</li>
+                                                <li>Recidivas são comuns (10-20%)</li>
+                                                <li>Monitoramento por pelo menos 1 ano após tratamento</li>
+                                                <li>Lesões extensas podem requerer tratamento prolongado</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div id="cromomicose-achados" class="prose max-w-none hidden">
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div>
+                                            <h4 class="font-semibold text-amber-800 mb-3">Achados Clínicos</h4>
+                                            <div class="space-y-3">
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <h5 class="font-medium text-gray-800 mb-1">Lesões Verrucosas</h5>
+                                                    <p class="text-gray-600 text-sm">Placas elevadas com superfície irregular, semelhantes a couve-flor.</p>
+                                                </div>
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <h5 class="font-medium text-gray-800 mb-1">Pontos Negros</h5>
+                                                    <p class="text-gray-600 text-sm">Pontos escuros na superfície das lesões (transtorno de eliminação fúngica).</p>
+                                                </div>
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <h5 class="font-medium text-gray-800 mb-1">Bordas Ativas</h5>
+                                                    <p class="text-gray-600 text-sm">Bordas elevadas e bem definidas com centro atrófico ou cicatricial.</p>
+                                                </div>
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <h5 class="font-medium text-gray-800 mb-1">Crostas e Fissuras</h5>
+                                                    <p class="text-gray-600 text-sm">Superfície das lesões com crostas aderentes e fissuras dolorosas.</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <h4 class="font-semibold text-amber-800 mb-3">Achados Laboratoriais</h4>
+                                            <div class="space-y-3">
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <h5 class="font-medium text-gray-800 mb-1">Corpos Muriformes</h5>
+                                                    <p class="text-gray-600 text-sm">Células escleróticas septadas, castanhas, com divisão em vários planos ("grãos de cobre").</p>
+                                                </div>
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <h5 class="font-medium text-gray-800 mb-1">Histopatologia</h5>
+                                                    <p class="text-gray-600 text-sm">Granuloma com neutrófilos e microabscessos, corpos muriformes na derme.</p>
+                                                </div>
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <h5 class="font-medium text-gray-800 mb-1">Cultura</h5>
+                                                    <p class="text-gray-600 text-sm">Colônias escuras, aveludadas, crescimento lento, hifas pigmentadas.</p>
+                                                </div>
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <h5 class="font-medium text-gray-800 mb-1">Exame Direto</h5>
+                                                    <p class="text-gray-600 text-sm">Hifas marrons, septadas, com corpos muriformes no material das lesões.</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Paracoccidioidomicose -->
+                <div class="disease-card bg-white p-6 rounded-2xl shadow-lg border border-teal-100">
+                    <div class="flex flex-col md:flex-row gap-6">
+                        <div class="md:w-1/3">
+                            <div class="bg-gradient-to-br from-amber-50 to-amber-100 p-4 rounded-xl h-full flex flex-col">
+                                <h3 class="text-2xl font-bold text-amber-800 mb-4">Paracoccidioidomicose</h3>
+                                <div class="flex-grow">
+                                    <div class="mb-4">
+                                        <h4 class="font-semibold text-amber-700 mb-2">Agente Principal</h4>
+                                        <p class="text-gray-700"><em>Paracoccidioides brasiliensis</em></p>
+                                    </div>
+                                    <div class="mb-4">
+                                        <h4 class="font-semibold text-amber-700 mb-2">Localização</h4>
+                                        <p class="text-gray-700">Pulmões, mucosas, pele</p>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-semibold text-amber-700 mb-2">Achado Microscópico</h4>
+                                        <p class="text-gray-700">"Roda de leme"</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="md:w-2/3">
+                            <div class="flex border-b border-gray-200 mb-4 overflow-x-auto">
+                                <button class="tab-button py-3 px-6 text-gray-500 font-medium transition-colors duration-300 whitespace-nowrap active" data-target="paracoccidioidomicose-agente">Agente</button>
+                                <button class="tab-button py-3 px-6 text-gray-500 font-medium transition-colors duration-300 whitespace-nowrap" data-target="paracoccidioidomicose-clinica">Quadro Clínico</button>
+                                <button class="tab-button py-3 px-6 text-gray-500 font-medium transition-colors duration-300 whitespace-nowrap" data-target="paracoccidioidomicose-diagnostico">Diagnóstico</button>
+                                <button class="tab-button py-3 px-6 text-gray-500 font-medium transition-colors duration-300 whitespace-nowrap" data-target="paracoccidioidomicose-achados">Achados</button>
+                            </div>
+                            
+                            <div class="tab-content">
+                                <div id="paracoccidioidomicose-agente" class="prose max-w-none block">
+                                    <p><strong>Agente:</strong> <em>Paracoccidioides brasiliensis</em> (e P. lutzii), fungo dimórfico. A infecção ocorre por inalação de conídios. É a micose sistêmica mais comum na América Latina.</p>
+                                    
+                                    <div class="mt-4 p-4 bg-amber-50 rounded-lg border border-amber-200">
+                                        <h4 class="font-semibold text-amber-800 mb-2">Características do Agente</h4>
+                                        <ul class="list-disc pl-5 text-gray-700">
+                                            <li><strong>Dimórfico:</strong> Levedura a 37°C, fungo filamentoso a 25°C</li>
+                                            <li>Endêmico na América Latina (Brasil, Argentina, Colômbia, Venezuela)</li>
+                                            <li>Habitat: Solo, provavelmente associado a armadilhas</li>
+                                            <li>Infecção por inalação de conídios (forma infectante)</li>
+                                            <li>Período de incubação longo (meses a anos)</li>
+                                        </ul>
+                                    </div>
+                                    
+                                    <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div class="p-4 bg-teal-50 rounded-lg border border-teal-200">
+                                            <h4 class="font-semibold text-teal-800 mb-2">Forma Micelial (25°C)</h4>
+                                            <ul class="list-disc pl-5 text-gray-700 text-sm">
+                                                <li>Hifas brancas e algodonosas</li>
+                                                <li>Conidios alongados e delicados</li>
+                                                <li>Forma infectante (inalação)</li>
+                                            </ul>
+                                        </div>
+                                        <div class="p-4 bg-purple-50 rounded-lg border border-purple-200">
+                                            <h4 class="font-semibold text-purple-800 mb-2">Forma Leveduriforme (37°C)</h4>
+                                            <ul class="list-disc pl-5 text-gray-700 text-sm">
+                                                <li>Leveduras grandes (10-60μm)</li>
+                                                <li>Múltiplos brotamentos ("roda de leme")</li>
+                                                <li>Parede celular espessa e refrátil</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div id="paracoccidioidomicose-clinica" class="prose max-w-none hidden">
+                                    <p><strong>Forma crônica (adulto):</strong> Acometimento pulmonar (padrão radiológico de "asa de borboleta") e disseminação para mucosas, pele e linfonodos. Lesão clássica em mucosa oral é a estomatite moriforme (aspecto de amora).</p>
+                                    <p><strong>Forma aguda/subaguda (jovem):</strong> Grave, com acometimento do sistema reticuloendotelial (linfonodos, fígado, baço).</p>
+                                    
+                                    <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div class="p-4 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                            <h5 class="font-semibold text-amber-700 mb-2">Forma Pulmonar</h5>
+                                            <p class="text-gray-600 text-sm">Tosse, dispneia, dor torácica. Radiografia: infiltrados intersticiais bilaterais, "asa de borboleta".</p>
+                                        </div>
+                                        <div class="p-4 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                            <h5 class="font-semibold text-amber-700 mb-2">Forma Mucocutânea</h5>
+                                            <p class="text-gray-600 text-sm">Lesões em mucosa oral (estomatite moriforme), pele (úlceras, nódulos), laringe.</p>
+                                        </div>
+                                        <div class="p-4 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                            <h5 class="font-semibold text-amber-700 mb-2">Forma Linfática</h5>
+                                            <p class="text-gray-600 text-sm">Linfonodomegalia cervical, axilar, inguinal. Pode fistulizar.</p>
+                                        </div>
+                                        <div class="p-4 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                            <h5 class="font-semibold text-amber-700 mb-2">Forma Disseminada</h5>
+                                            <p class="text-gray-600 text-sm">Acometimento de múltiplos órgãos: fígado, baço, adrenais, SNC, ossos.</p>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="mt-4 p-4 bg-amber-50 rounded-lg border border-amber-200">
+                                        <h4 class="font-semibold text-amber-800 mb-2">Fatores de Risco</h4>
+                                        <ul class="list-disc pl-5 text-gray-700">
+                                            <li>Sexo masculino (10:1 em relação a mulheres)</li>
+                                            <li>Idade entre 30-60 anos</li>
+                                            <li>Trabalhadores rurais</li>
+                                            <li>Tabagismo e etilismo</li>
+                                            <li>Desnutrição</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                
+                                <div id="paracoccidioidomicose-diagnostico" class="prose max-w-none hidden">
+                                    <p><strong>Exame Micológico Direto (EMD):</strong> Escarro ou raspado de lesões mostrando leveduras com múltiplos brotamentos, a imagem clássica de "roda de leme" ou "Mickey Mouse".</p>
+                                    <p><strong>Histopatologia:</strong> Granulomas com leveduras características, múltiplos brotamentos.</p>
+                                    <p><strong>Sorologia:</strong> Imunodifusão dupla (mais usada), contraimunoeletroforese, ELISA.</p>
+                                    <p><strong>Laboratório:</strong> Eosinofilia pode estar presente.</p>
+                                    
+                                    <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div class="p-4 bg-teal-50 rounded-lg border border-teal-200">
+                                            <h4 class="font-semibold text-teal-800 mb-2">Tratamento</h4>
+                                            <ul class="list-disc pl-5 text-gray-700 text-sm">
+                                                <li><strong>Itraconazol:</strong> Droga de escolha, 200mg/dia por 6-12 meses</li>
+                                                <li><strong>Cotrimoxazol:</strong> Alternativa, por 12-24 meses</li>
+                                                <li><strong>Anfotericina B:</strong> Formas graves, por 4-8 semanas</li>
+                                                <li><strong>Voriconazol:</strong> Para envolvimento do SNC</li>
+                                            </ul>
+                                        </div>
+                                        <div class="p-4 bg-purple-50 rounded-lg border border-purple-200">
+                                            <h4 class="font-semibold text-purple-800 mb-2">Prognóstico</h4>
+                                            <ul class="list-disc pl-5 text-gray-700 text-sm">
+                                                <li>Bom com tratamento adequado</li>
+                                                <li>Recidivas em 5-10% dos casos</li>
+                                                <li>Fibrose pulmonar residual comum</li>
+                                                <li>Insuficiência adrenal em 40% dos casos</li>
+                                                <li>Monitoramento sorológico por 2-3 anos</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div id="paracoccidioidomicose-achados" class="prose max-w-none hidden">
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div>
+                                            <h4 class="font-semibold text-amber-800 mb-3">Achados Clínicos</h4>
+                                            <div class="space-y-3">
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <h5 class="font-medium text-gray-800 mb-1">Estomatite Moriforme</h5>
+                                                    <p class="text-gray-600 text-sm">Lesão característica em mucosa oral, com pontilhado hemorrágico ("aspecto de amora").</p>
+                                                </div>
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <h5 class="font-medium text-gray-800 mb-1">Lesões Cutâneas</h5>
+                                                    <p class="text-gray-600 text-sm">Pápulas, nódulos, úlceras, com bordas elevadas e fundo granuloso.</p>
+                                                </div>
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <h5 class="font-medium text-gray-800 mb-1">Linfonodomegalia</h5>
+                                                    <p class="text-gray-600 text-sm">Adenomegalia cervical, axilar, inguinal, que pode fistulizar ("escrófulo").</p>
+                                                </div>
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <h5 class="font-medium text-gray-800 mb-1">Sintomas Pulmonares</h5>
+                                                    <p class="text-gray-600 text-sm">Tosse produtiva, dispneia, dor torácica, hemoptise.</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <h4 class="font-semibold text-amber-800 mb-3">Achados Laboratoriais</h4>
+                                            <div class="space-y-3">
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <h5 class="font-medium text-gray-800 mb-1">"Roda de Leme"</h5>
+                                                    <p class="text-gray-600 text-sm">Leveduras grandes com múltiplos brotamentos finos ao redor da célula-mãe.</p>
+                                                </div>
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <h5 class="font-medium text-gray-800 mb-1">Histopatologia</h5>
+                                                    <p class="text-gray-600 text-sm">Granulomas com leveduras, resposta inflamatória mista (piogranulomatosa).</p>
+                                                </div>
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <h5 class="font-medium text-gray-800 mb-1">Sorologia</h5>
+                                                    <p class="text-gray-600 text-sm">Imunodifusão dupla positiva em 80-100% dos casos ativos.</p>
+                                                </div>
+                                                <div class="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                                    <h5 class="font-medium text-gray-800 mb-1">Radiografia de Tórax</h5>
+                                                    <p class="text-gray-600 text-sm">Infiltrados intersticiais bilaterais, padrão "asa de borboleta".</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Comparativo -->
+        <section id="comparativo" class="content-section space-y-12">
+            <div class="bg-white p-8 rounded-2xl shadow-lg fade-in">
+                <div class="flex items-center mb-6">
+                    <div class="w-12 h-12 rounded-full bg-teal-100 flex items-center justify-center mr-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-teal-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                        </svg>
+                    </div>
+                    <h2 class="text-3xl font-bold text-teal-700">Comparativo e Mnemônicos</h2>
+                </div>
+                <p class="text-gray-600 text-lg">A fixação do conhecimento muitas vezes depende da comparação e de ferramentas de memorização. Nesta seção, você encontrará um quadro interativo com os achados micológicos clássicos de cada doença. Clique nos cards para revelar a micose correspondente e reforce seu aprendizado de forma lúdica e eficaz.</p>
+            </div>
+            
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Flash cards serão inseridos aqui pelo JS -->
+            </div>
+            
+            <div class="bg-white p-8 rounded-2xl shadow-lg fade-in">
+                <h3 class="text-2xl font-bold text-teal-700 mb-6">Tabela Comparativa das Principais Micoses</h3>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-teal-50">
+                            <tr>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-teal-700 uppercase tracking-wider">Doença</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-teal-700 uppercase tracking-wider">Agente</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-teal-700 uppercase tracking-wider">Localização</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-teal-700 uppercase tracking-wider">Achado Microscópico</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-teal-700 uppercase tracking-wider">Tratamento</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                            <tr>
+                                <td class="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">Pitiríase Versicolor</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">Malassezia furfur</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">Tronco, pescoço</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">Espaguete com almôndegas</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">Sulfeto de selênio, azóis tópicos/sistêmicos</td>
+                            </tr>
+                            <tr>
+                                <td class="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">Tineas</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">Dermatófitos</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">Pele, unhas, cabelos</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">Hifas hialinas septadas</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">Azóis, alilaminas tópicos/sistêmicos</td>
+                            </tr>
+                            <tr>
+                                <td class="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">Candidíase</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">Candida albicans</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">Mucosas, dobras</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">Leveduras e pseudo-hifas</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">Nistatina, azóis tópicos/sistêmicos</td>
+                            </tr>
+                            <tr>
+                                <td class="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">Esporotricose</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">Sporothrix schenckii</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">Pele, linfáticos</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">Corpos asteroides</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">Iodeto de potássio, itraconazol</td>
+                            </tr>
+                            <tr>
+                                <td class="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">Cromomicose</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">Fonsecaea pedrosoi</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">Membros inferiores</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">Corpos muriformes</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">Itraconazol, terbinafina, cirurgia</td>
+                            </tr>
+                            <tr>
+                                <td class="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">Paracoccidioidomicose</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">Paracoccidioides brasiliensis</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">Pulmões, mucosas, pele</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">Roda de leme</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">Itraconazol, cotrimoxazol</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Cartões de Estudo -->
+        <section id="cards" class="content-section space-y-12">
+            <div class="bg-white p-8 rounded-2xl shadow-lg fade-in">
+                <div class="flex items-center mb-6">
+                    <div class="w-12 h-12 rounded-full bg-teal-100 flex items-center justify-center mr-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-teal-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                    </div>
+                    <h2 class="text-3xl font-bold text-teal-700">Cartões de Estudo</h2>
+                </div>
+                <p class="text-gray-600 text-lg">Esta seção contém cartões de estudo interativos para revisar os principais conceitos sobre micoses. Use-os para testar seu conhecimento e fixar as informações mais importantes.</p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Cartões de estudo serão inseridos aqui pelo JS -->
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-teal-800 text-white py-8 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="mb-4 md:mb-0">
+                    <h3 class="text-xl font-bold">Micologia Visual</h3>
+                    <p class="text-teal-200 mt-2">Guia Interativo de Micoses</p>
+                </div>
+                <div class="flex space-x-4">
+                    <a href="#" class="text-teal-200 hover:text-white transition-colors duration-300">
+                        <span class="sr-only">Facebook</span>
+                        <i class="fab fa-facebook fa-lg"></i>
+                    </a>
+                    <a href="#" class="text-teal-200 hover:text-white transition-colors duration-300">
+                        <span class="sr-only">Twitter</span>
+                        <i class="fab fa-twitter fa-lg"></i>
+                    </a>
+                    <a href="#" class="text-teal-200 hover:text-white transition-colors duration-300">
+                        <span class="sr-only">Instagram</span>
+                        <i class="fab fa-instagram fa-lg"></i>
+                    </a>
+                </div>
+            </div>
+            <div class="mt-8 pt-6 border-t border-teal-700 text-center text-teal-300 text-sm">
+                <p>&copy; 2023 Micologia Visual. Todos os direitos reservados.</p>
+                <p class="mt-2">Este material é apenas para fins educacionais. Consulte um médico para diagnóstico e tratamento.</p>
+            </div>
+        </div>
+    </footer>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // Dados das doenças
+    const superficialDiseases = [
+        {
+            name: 'Pitiríase Versicolor',
+            tabs: [
+                { title: 'Agente', content: '<strong>Agente:</strong> <em>Malassezia furfur</em> (e outras spp.), um fungo leveduriforme e lipofílico que faz parte da microbiota normal da pele. Torna-se patogênico sob certas condições (calor, umidade, oleosidade).' },
+                { title: 'Clínica', content: '<strong>Lesões:</strong> Máculas hipo ou hipercrômicas, ou eritematosas, com descamação fina (furfurácea), localizadas principalmente no tronco superior, pescoço e braços.<br><strong>Sinais Clássicos:</strong> Sinal de Zireli ou de Besnier (descamação surge ao estirar ou raspar a pele).' },
+                { title: 'Diagnóstico', content: '<strong>Exame Micológico Direto (EMD):</strong> Raspado da lesão com KOH 10% revela a imagem clássica de "espaguete com almôndegas" (hifas curtas e aglomerados de leveduras).<br><strong>Luz de Wood:</strong> Fluorescência amarelo-dourada ou esverdeada nas áreas afetadas.' }
+            ]
+        },
+        {
+            name: 'Tineas (Dermatofitoses)',
+            tabs: [
+                { title: 'Agente', content: '<strong>Agentes:</strong> Fungos filamentosos chamados dermatófitos, dos gêneros <em>Trichophyton</em>, <em>Microsporum</em> e <em>Epidermophyton</em>. Eles possuem afinidade pela queratina.' },
+                { title: 'Clínica', content: 'Varia conforme o local. Apresentação clássica é uma lesão anular (em anel), eritematosa, descamativa, com bordas ativas e crescimento centrífugo. <div class="mt-4"><h4 class="font-semibold">Explore os tipos:</h4><div id="tinea-interactive" class="relative max-w-xs mx-auto mt-2"><div class="h-64 w-24 bg-gray-200 rounded-full mx-auto relative"><button data-tinea="capitis" class="absolute top-2 left-1/2 -translate-x-1/2 h-8 w-8 bg-teal-300 rounded-full hover:bg-teal-400 border-2 border-white"></button><button data-tinea="corporis" class="absolute top-24 left-1/2 -translate-x-1/2 h-8 w-8 bg-teal-300 rounded-full hover:bg-teal-400 border-2 border-white"></button><button data-tinea="cruris" class="absolute top-36 left-1/2 -translate-x-1/2 h-8 w-8 bg-teal-300 rounded-full hover:bg-teal-400 border-2 border-white"></button><button data-tinea="pedis" class="absolute bottom-2 left-1/2 -translate-x-1/2 h-8 w-8 bg-teal-300 rounded-full hover:bg-teal-400 border-2 border-white"></button></div><div id="tinea-info" class="mt-2 text-sm p-2 bg-gray-100 rounded h-24">Clique em uma área para ver detalhes.</div></div></div>' },
+                { title: 'Diagnóstico', content: '<strong>Exame Micológico Direto (EMD):</strong> Raspado de bordas de lesões mostra hifas hialinas e septadas.<br><strong>Cultura:</strong> Meio de Sabouraud (padrão-ouro, mas demorado).<br><strong>Luz de Wood:</strong> Útil para algumas <em>Tinea capitis</em> por <em>Microsporum</em> (fluorescência verde-brilhante).' }
+            ]
+        },
+        {
+            name: 'Candidíase',
+            tabs: [
+                { title: 'Agente', content: '<strong>Agente:</strong> <em>Candida albicans</em> e outras espécies. É um fungo oportunista, comensal de mucosas.' },
+                { title: 'Clínica', content: '<strong>Formas:</strong> Oral ("sapinho" - placas brancas cremosas), genital (vulvovaginite, balanite), intertriginosa (em dobras de pele - lesão vermelha, úmida, com lesões satélites), de fraldas, onicomicose.' },
+                { title: 'Diagnóstico', content: '<strong>Exame Micológico Direto (EMD):</strong> Visualização de leveduras e pseudo-hifas, que são características da infecção por <em>Candida</em>.' }
+            ]
+        }
+    ];
+
+    const deepDiseases = [
+        {
+            name: 'Esporotricose',
+            tabs: [
+                { title: 'Agente', content: '<strong>Agente:</strong> <em>Sporothrix schenckii</em>, um fungo dimórfico encontrado no solo e em plantas. Conhecida como "doença do jardineiro".' },
+                { title: 'Clínica', content: '<strong>Forma Cutâneo-linfática:</strong> Mais comum. Cancro de inoculação no local do trauma, seguido por nódulos que surgem ao longo do trajeto linfático ascendente, que podem ulcerar.' },
+                { title: 'Diagnóstico', content: '<strong>Cultura:</strong> Padrão-ouro. Coleta de exsudato ou biópsia da lesão.<br><strong>Histopatologia:</strong> Pode revelar corpos asteroides (fenômeno de Splendore-Hoeppli), que são eosinofílicos e circundam a levedura.' }
+            ]
+        },
+        {
+            name: 'Cromomicose',
+            tabs: [
+                { title: 'Agente', content: '<strong>Agentes:</strong> Fungos demáceos (pigmentados), como <em>Fonsecaea pedrosoi</em>. A infecção ocorre por inoculação traumática.' },
+                { title: 'Clínica', content: 'Lesões cutâneas crônicas, polimórficas, geralmente nos membros inferiores. Placas verrucosas, nodulares, de crescimento lento, que podem se assemelhar a couve-flor.' },
+                { title: 'Diagnóstico', content: '<strong>Exame Micológico Direto (EMD) e Histopatologia:</strong> Achado patognomônico de corpos muriformes ou fumagoides (células escleróticas), que se assemelham a "grãos de cobre" ou "moedas".' }
+            ]
+        },
+        {
+            name: 'Paracoccidioidomicose',
+            tabs: [
+                { title: 'Agente', content: '<strong>Agente:</strong> <em>Paracoccidioides brasiliensis</em>, fungo dimórfico. A infecção ocorre por inalação de conídios.' },
+                { title: 'Clínica', content: '<strong>Forma crônica (adulto):</strong> Acometimento pulmonar (padrão radiológico de "asa de borboleta") e disseminação para mucosas, pele e linfonodos. Lesão clássica em mucosa oral é a estomatite moriforme (aspecto de amora).<br><strong>Forma aguda/subaguda (jovem):</strong> Grave, com acometimento do sistema reticuloendotelial (linfonodos, fígado, baço).' },
+                { title: 'Diagnóstico', content: '<strong>Exame Micológico Direto (EMD):</strong> Escarro ou raspado de lesões mostrando leveduras com múltiplos brotamentos, a imagem clássica de "roda de leme" ou "Mickey Mouse".<br><strong>Laboratório:</strong> Eosinofilia pode estar presente.' }
+            ]
+        }
+    ];
+
+    const mnemonics = [
+        { front: '"Espaguete com Almôndegas"', back: 'Pitiríase Versicolor (Malassezia)' },
+        { front: '"Roda de Leme" ou "Mickey Mouse"', back: 'Paracoccidioidomicose (P. brasiliensis)' },
+        { front: '"Corpos Muriformes" ou "Grãos de Cobre"', back: 'Cromomicose' },
+        { front: '"Corpos Asteroides"', back: 'Esporotricose (S. schenckii)' },
+        { front: '"Hifas Hialinas e Septadas"', back: 'Tineas (Dermatófitos)' },
+        { front: '"Leveduras e Pseudo-hifas"', back: 'Candidíase (Candida)' }
+    ];
+
+    const studyCards = [
+        {
+            question: 'Qual é o agente etiológico da Pitiríase Versicolor?',
+            answer: 'Malassezia furfur'
+        },
+        {
+            question: 'Qual é o achado microscópico característico da Paracoccidioidomicose?',
+            answer: 'Leveduras com múltiplos brotamentos, formando a imagem de "roda de leme"'
+        },
+        {
+            question: 'Como é transmitida a Esporotricose?',
+            answer: 'Por inoculação traumática, geralmente por espinhos de plantas ou arranhões de gatos'
+        },
+        {
+            question: 'Qual é o tratamento de primeira linha para a Cromomicose?',
+            answer: 'Itraconazol por 6-12 meses'
+        },
+        {
+            question: 'Qual é o achado histopatológico característico da Esporotricose?',
+            answer: 'Corpos asteroides (fenômeno de Splendore-Hoeppli)'
+        },
+        {
+            question: 'Qual micose é conhecida como "doença do jardineiro"?',
+            answer: 'Esporotricose'
+        }
+    ];
+
+    // Criar flashcards para a seção comparativo
+    const comparativeContainer = document.querySelector('#comparativo .grid');
+    mnemonics.forEach(item => {
+        const cardHtml = `
+            <div class="flash-card h-48 cursor-pointer">
+                <div class="flash-card-inner">
+                    <div class="flash-card-front bg-white shadow-md border border-gray-200 rounded-xl">
+                        <p class="text-lg font-semibold text-teal-700 text-center">${item.front}</p>
+                    </div>
+                    <div class="flash-card-back bg-teal-600 shadow-md text-white rounded-xl">
+                        <p class="text-lg font-bold text-center">${item.back}</p>
+                    </div>
+                </div>
+            </div>
+        `;
+        comparativeContainer.innerHTML += cardHtml;
+    });
+
+    // Criar cartões de estudo
+    const studyContainer = document.querySelector('#cards .grid');
+    studyCards.forEach((card, index) => {
+        const cardHtml = `
+            <div class="flash-card h-56 cursor-pointer">
+                <div class="flash-card-inner">
+                    <div class="flash-card-front bg-gradient-to-br from-teal-50 to-white shadow-md border border-teal-200 rounded-xl p-6">
+                        <div class="flex items-center justify-center mb-4">
+                            <div class="w-10 h-10 rounded-full bg-teal-100 flex items-center justify-center">
+                                <span class="text-teal-700 font-bold">?</span>
+                            </div>
+                        </div>
+                        <p class="text-lg font-medium text-gray-800 text-center">${card.question}</p>
+                    </div>
+                    <div class="flash-card-back bg-gradient-to-br from-teal-600 to-teal-700 shadow-md text-white rounded-xl p-6">
+                        <div class="flex items-center justify-center mb-4">
+                            <div class="w-10 h-10 rounded-full bg-teal-500 flex items-center justify-center">
+                                <span class="text-white font-bold">!</span>
+                            </div>
+                        </div>
+                        <p class="text-lg font-medium text-center">${card.answer}</p>
+                    </div>
+                </div>
+            </div>
+        `;
+        studyContainer.innerHTML += cardHtml;
+    });
+
+    // Navegação
+    const navLinks = document.querySelectorAll('.nav-link');
+    const mobileMenuButton = document.querySelector('#mobile-menu-button');
+    const mobileMenu = document.querySelector('#mobile-menu');
+    const sections = document.querySelectorAll('.content-section');
+
+    function switchTab(hash) {
+        navLinks.forEach(link => {
+            if (link.getAttribute('href') === hash) {
+                link.classList.add('active');
+            } else {
+                link.classList.remove('active');
+            }
+        });
+        sections.forEach(section => {
+            if ('#' + section.id === hash) {
+                section.classList.add('active');
+            } else {
+                section.classList.remove('active');
+            }
+        });
+        
+        // Fechar menu móvel se estiver aberto
+        mobileMenu.classList.add('hidden');
+    }
+
+    navLinks.forEach(link => {
+        link.addEventListener('click', (e) => {
+            e.preventDefault();
+            const hash = e.target.getAttribute('href');
+            switchTab(hash);
+            window.location.hash = hash;
+        });
+    });
+    
+    mobileMenuButton.addEventListener('click', () => {
+        mobileMenu.classList.toggle('hidden');
+    });
+
+    // Event listeners para elementos interativos
+    document.body.addEventListener('click', function(e) {
+        // Tabs das doenças
+        if (e.target.classList.contains('tab-button')) {
+            const buttons = e.target.parentElement.querySelectorAll('.tab-button');
+            buttons.forEach(btn => btn.classList.remove('active'));
+            e.target.classList.add('active');
+            
+            const tabContents = e.target.closest('.disease-card').querySelectorAll('.tab-content > div');
+            tabContents.forEach(content => content.classList.add('hidden'));
+            
+            const targetId = e.target.dataset.target;
+            document.getElementById(targetId).classList.remove('hidden');
+        }
+
+        // Flash cards
+        if (e.target.closest('.flash-card')) {
+            e.target.closest('.flash-card').classList.toggle('flipped');
+        }
+
+        // Mapa corporal para Tineas
+        if (e.target.matches('[data-tinea]')) {
+            const tineaType = e.target.dataset.tinea;
+            const infoBox = document.getElementById('tinea-info');
+            const tineaData = {
+                capitis: '<strong>Tinea Capitis (Couro Cabeludo):</strong> Áreas de alopecia (perda de cabelo), descamação, cabelos quebradiços ("black dots"), cerion (reações inflamatórias intensas).',
+                corporis: '<strong>Tinea Corporis (Corpo):</strong> Lesão clássica em anel, pruriginosa, em pele glabra (sem pelos), com bordas ativas e centro mais claro.',
+                cruris: '<strong>Tinea Cruris (Virilha):</strong> Lesão avermelhada, descamativa na região inguinal, poupando o escroto, prurido intenso.',
+                pedis: '<strong>Tinea Pedis (Pé de Atleta):</strong> Descamação, fissuras e maceração entre os dedos dos pés (forma interdigital), ou planta dos pés (forma mocassim).'
+            };
+            infoBox.innerHTML = tineaData[tineaType] || 'Clique em uma área para ver detalhes.';
+        }
+        
+        // Áreas do mapa corporal SVG
+        if (e.target.classList.contains('body-map-area')) {
+            const tineaType = e.target.dataset.tinea;
+            const infoBox = document.getElementById('tinea-info');
+            const tineaData = {
+                capitis: '<strong>Tinea Capitis (Couro Cabeludo):</strong> Áreas de alopecia (perda de cabelo), descamação, cabelos quebradiços ("black dots"), cerion (reações inflamatórias intensas).',
+                corporis: '<strong>Tinea Corporis (Corpo):</strong> Lesão clássica em anel, pruriginosa, em pele glabra (sem pelos), com bordas ativas e centro mais claro.',
+                cruris: '<strong>Tinea Cruris (Virilha):</strong> Lesão avermelhada, descamativa na região inguinal, poupando o escroto, prurido intenso.',
+                pedis: '<strong>Tinea Pedis (Pé de Atleta):</strong> Descamação, fissuras e maceração entre os dedos dos pés (forma interdigital), ou planta dos pés (forma mocassim).'
+            };
+            infoBox.innerHTML = tineaData[tineaType] || 'Clique em uma área para ver detalhes.';
+            
+            // Destacar área selecionada
+            document.querySelectorAll('.body-map-area').forEach(area => {
+                area.classList.remove('active');
+            });
+            e.target.classList.add('active');
+        }
+    });
+
+    // Efeito de hover nas camadas da pele
+    const skinLayers = document.querySelectorAll('.skin-layer');
+    const layerInfo = document.getElementById('layer-info');
+    skinLayers.forEach(layer => {
+        layer.addEventListener('mouseover', () => {
+            const layerData = {
+                'Epiderme': 'Camada mais externa da pele, composta principalmente por queratinócitos. É a barreira primária contra microrganismos e o local de ação das micoses superficiais.',
+                'Derme': 'Camada intermediária que fornece resistência e elasticidade. Contém vasos sanguíneos, folículos pilosos e glândulas sudoríparas. Local de ação das micoses subcutâneas.',
+                'Hipoderme': 'Camada mais profunda, composta por tecido adiposo. Fornece isolamento térmico e reserva energética. Pode ser afetada em infecções profundas.'
+            };
+            layerInfo.innerHTML = `<strong>${layer.dataset.layer}:</strong> ${layerData[layer.dataset.layer]}`;
+        });
+        layer.addEventListener('mouseout', () => {
+            layerInfo.textContent = 'Passe o mouse sobre as camadas para ver informações detalhadas.';
+        });
+    });
+
+    // Inicialização
+    const initialHash = window.location.hash || '#introducao';
+    switchTab(initialHash);
+    
+    // Animações de entrada
+    const observerOptions = {
+        threshold: 0.1,
+        rootMargin: '0px 0px -50px 0px'
+    };
+    
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('fade-in');
+            }
+        });
+    }, observerOptions);
+    
+    document.querySelectorAll('.disease-card, .bg-white').forEach(el => {
+        observer.observe(el);
+    });
+});
+</script>
+</body>
+</html>
